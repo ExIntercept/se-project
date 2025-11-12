@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amazon Product Search</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .search-container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            margin-bottom: 30px;
+        }
+
+        .search-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .tab-button {
+            padding: 10px 20px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 1em;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            color: #666;
+        }
+
+        .tab-button.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-button:hover {
+            color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .search-form {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+
+        .form-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            font-weight: 600;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: grid;
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .product-card {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            display: flex;
+            gap: 20px;
+        }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+
+        .product-image {
+            width: 200px;
+            height: 200px;
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        .product-info {
+            padding: 20px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .product-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+
+        .product-price {
+            font-size: 1.5em;
+            color: #667eea;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .product-rating {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            color: #666;
+        }
+
+        .stars {
+            color: #ffc107;
+            font-size: 1.1em;
+        }
+
+        .product-description {
+            color: #666;
+            font-size: 0.95em;
+            line-height: 1.5;
+            margin-bottom: 10px;
+        }
+
+        .product-availability {
+            color: #27ae60;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .product-availability.low-stock {
+            color: #e74c3c;
+        }
+
+        .product-link {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            transition: background 0.3s ease;
+            width: fit-content;
+        }
+
+        .product-link:hover {
+            background: #764ba2;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 5px;
+            border-left: 4px solid #c33;
+            margin-top: 20px;
+        }
+
+        .success {
+            background: #efe;
+            color: #3c3;
+            padding: 15px;
+            border-radius: 5px;
+            border-left: 4px solid #3c3;
+            margin-top: 20px;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+            background: #f9f9f9;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .product-card {
+                flex-direction: column;
+            }
+
+            .product-image {
+                width: 100%;
+                height: 250px;
+            }
+
+            .search-form {
+                flex-direction: column;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛍️ Amazon Product Search</h1>
+            <p>Find products on Amazon in real-time</p>
+        </div>
+
+        <div class="search-container">
+            <div class="search-tabs">
+                <button class="tab-button active" onclick="switchTab('asin')">Search by ASIN</button>
+                <button class="tab-button" onclick="switchTab('keyword')">Search by Keyword</button>
+            </div>
+
+            <!-- Search by ASIN Tab -->
+            <div id="asin" class="tab-content active">
+                <div class="search-form">
+                    <div class="form-group">
+                        <label for="asin-input">Product ASIN</label>
+                        <input type="text" id="asin-input" placeholder="e.g., B07KMBNGWV" value="B07KMBNGWV">
+                    </div>
+                    <div class="form-group">
+                        <label for="country-select">Country</label>
+                        <select id="country-select">
+                            <option value="US">United States</option>
+                            <option value="UK">United Kingdom</option>
+                            <option value="IN">India</option>
+                            <option value="DE">Germany</option>
+                            <option value="FR">France</option>
+                            <option value="ES">Spain</option>
+                            <option value="IT">Italy</option>
+                            <option value="CA">Canada</option>
+                            <option value="AU">Australia</option>
+                            <option value="JP">Japan</option>
+                        </select>
+                    </div>
+                    <button class="btn" onclick="searchByASIN()">Search</button>
+                </div>
+            </div>
+
+            <!-- Search by Keyword Tab -->
+            <div id="keyword" class="tab-content">
+                <div class="search-form">
+                    <div class="form-group">
+                        <label for="keyword-input">Product Keyword</label>
+                        <input type="text" id="keyword-input" placeholder="e.g., Nike backpack">
+                    </div>
+                    <div class="form-group">
+                        <label for="country-select-keyword">Country</label>
+                        <select id="country-select-keyword">
+                            <option value="US">United States</option>
+                            <option value="UK">United Kingdom</option>
+                            <option value="IN">India</option>
+                            <option value="DE">Germany</option>
+                            <option value="FR">France</option>
+                            <option value="ES">Spain</option>
+                            <option value="IT">Italy</option>
+                            <option value="CA">Canada</option>
+                            <option value="AU">Australia</option>
+                            <option value="JP">Japan</option>
+                        </select>
+                    </div>
+                    <button class="btn" onclick="searchByKeyword()">Search</button>
+                </div>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Searching for products...</p>
+            </div>
+
+            <div id="message"></div>
+            <div class="results" id="results"></div>
+        </div>
+    </div>
+
+    <script>
+        function switchTab(tabName) {
+            // Hide all tab contents
+            const contents = document.querySelectorAll('.tab-content');
+            contents.forEach(content => content.classList.remove('active'));
+
+            // Deactivate all buttons
+            const buttons = document.querySelectorAll('.tab-button');
+            buttons.forEach(button => button.classList.remove('active'));
+
+            // Activate selected tab and button
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+
+            // Clear results
+            clearResults();
+        }
+
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+            document.getElementById('message').innerHTML = '';
+        }
+
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+            clearResults();
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        function showMessage(message, type = 'error') {
+            const messageDiv = document.getElementById('message');
+            messageDiv.innerHTML = `<div class="${type}">${message}</div>`;
+        }
+
+        function displayProduct(product) {
+            const rating = product.product_star_rating || 'N/A';
+            const numRatings = product.product_num_ratings || 0;
+            const stars = rating !== 'N/A' ? '★'.repeat(Math.round(rating)) + '☆'.repeat(5 - Math.round(rating)) : '★★★☆☆';
+            
+            const availability = product.product_availability || product.delivery || 'Check availability';
+            const isLowStock = availability.toLowerCase().includes('limited') || 
+                             availability.toLowerCase().includes('last') ||
+                             availability.toLowerCase().includes('only');
+
+            const price = product.product_price || product.product_minimum_offer_price || 'N/A';
+            const originalPrice = product.product_original_price ? ` <span style="text-decoration: line-through; color: #999; font-size: 0.8em;">${product.product_original_price}</span>` : '';
+            
+            const description = product.product_description || 'No description available';
+            
+            const badgeHtml = product.product_badge ? `<div style="display: inline-block; background: #e74c3c; color: white; padding: 3px 8px; border-radius: 3px; font-size: 0.85em; margin-bottom: 10px;">${product.product_badge}</div><br>` : '';
+
+            return `
+                <div class="product-card">
+                    <img src="${product.product_photo || 'https://via.placeholder.com/200'}" 
+                         alt="${product.product_title}" 
+                         class="product-image"
+                         onerror="this.src='https://via.placeholder.com/200'">
+                    <div class="product-info">
+                        <div>
+                            ${badgeHtml}
+                            <div class="product-title">${product.product_title}</div>
+                            <div class="product-price">${price}${originalPrice}</div>
+                            <div class="product-rating">
+                                <span class="stars">${stars}</span>
+                                <span>${rating === 'N/A' ? 'No ratings' : rating + '/5 (' + numRatings + ' reviews)'}</span>
+                            </div>
+                            <div class="product-description">
+                                ${description}
+                            </div>
+                            <div class="product-availability ${isLowStock ? 'low-stock' : ''}">
+                                ${availability}
+                            </div>
+                            ${product.is_prime ? '<div style="color: #FF9900; font-weight: 600; margin-top: 5px;">✓ Prime Eligible</div>' : ''}
+                            ${product.is_amazon_choice ? '<div style="color: #146EB4; font-weight: 600; margin-top: 5px;">✓ Amazon\'s Choice</div>' : ''}
+                        </div>
+                        <a href="${product.product_url}" target="_blank" class="product-link">
+                            View on Amazon →
+                        </a>
+                    </div>
+                </div>
+            `;
+        }
+
+        function displaySearchResults(data) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '';
+
+            // Handle keyword search results (products array inside data object)
+            if (data.data && data.data.products) {
+                const products = data.data.products;
+                if (products.length === 0) {
+                    resultsDiv.innerHTML = '<div class="no-results">No products found. Try a different search term.</div>';
+                    return;
+                }
+
+                products.forEach(product => {
+                    resultsDiv.innerHTML += displayProduct(product);
+                });
+                return;
+            }
+
+            // Handle single product result (direct data object)
+            if (data.data) {
+                resultsDiv.innerHTML = displayProduct(data.data);
+                return;
+            }
+
+            showMessage('No results found', 'error');
+        }
+
+        async function searchByASIN() {
+            const asin = document.getElementById('asin-input').value.trim();
+            const country = document.getElementById('country-select').value;
+
+            if (!asin) {
+                showMessage('Please enter an ASIN', 'error');
+                return;
+            }
+
+            showLoading();
+
+            try {
+                const response = await fetch('http://localhost:5000/api/search', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ asin, country })
+                });
+
+                const data = await response.json();
+                hideLoading();
+
+                if (!response.ok) {
+                    showMessage(`Error: ${data.error || 'Failed to fetch product'}`, 'error');
+                    return;
+                }
+
+                displaySearchResults(data);
+            } catch (error) {
+                hideLoading();
+                showMessage(`Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function searchByKeyword() {
+            const keyword = document.getElementById('keyword-input').value.trim();
+            const country = document.getElementById('country-select-keyword').value;
+
+            if (!keyword) {
+                showMessage('Please enter a keyword', 'error');
+                return;
+            }
+
+            showLoading();
+
+            try {
+                const response = await fetch('http://localhost:5000/api/search-by-keyword', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ 
+                        keyword, 
+                        country, 
+                        page: 1,
+                        sort_by: 'RELEVANCE'
+                    })
+                });
+
+                const data = await response.json();
+                hideLoading();
+
+                if (!response.ok) {
+                    showMessage(`Error: ${data.error || 'Failed to search products'}`, 'error');
+                    return;
+                }
+
+                displaySearchResults(data);
+            } catch (error) {
+                hideLoading();
+                showMessage(`Error: ${error.message}`, 'error');
+            }
+        }
+
+        // Allow Enter key to trigger search
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('asin-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') searchByASIN();
+            });
+            document.getElementById('keyword-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') searchByKeyword();
+            });
+        });
+    </script>
+</body>
+</html>
